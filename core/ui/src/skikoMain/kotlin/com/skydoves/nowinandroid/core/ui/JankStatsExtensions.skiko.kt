@@ -21,7 +21,7 @@ import androidx.compose.runtime.remember
 
 /**
  * JankStats is an Android library with no counterpart elsewhere, so the tracking calls compile
- * away to nothing on the desktop and on iOS.
+ * away on targets without an Android View hierarchy.
  */
 @Composable
 actual fun rememberMetricsStateHolder(): JankMetricsState = remember {
