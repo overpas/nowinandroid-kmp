@@ -1,0 +1,16 @@
+{
+  "apk_sha256": "0342fb8b378558539122a54c09f10ea2bda760e4e50354793ab9ccd39225ba5b",
+  "apk_bytes": 27115013,
+  "stored_dex_bytes": 8842,
+  "stored_libnia_bytes": 26996760,
+  "libnia_bytes": 26996760,
+  "text_sha256": "1015191537a52885d6336242d5ea9492576ac5aa83e2a70710b8ad1dee299e9d",
+  "text_bytes": 16820948,
+  "by_symbol_bytes": {
+    "compose_kfun": 5951540,
+    "nia_kfun": 814520,
+    "other_kfun": 2397496,
+    "other_symbols": 7469624,
+    "unattributed": 187768
+  }
+}
