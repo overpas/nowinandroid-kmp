@@ -26,7 +26,6 @@ import com.skydoves.nowinandroid.core.datastore.ChangeListVersions
 import com.skydoves.nowinandroid.core.model.data.Topic
 import com.skydoves.nowinandroid.core.network.NiaNetworkDataSource
 import com.skydoves.nowinandroid.core.network.model.NetworkTopic
-import com.skydoves.sandwich.getOrThrow
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject

@@ -27,8 +27,6 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.model)
             api(projects.core.common)
-            api(libs.sandwich)
-            api(libs.sandwich.ktor)
             api(libs.ktor.client.core)
             implementation(libs.compose.runtime)
             implementation(libs.compose.components.resources)
@@ -38,6 +36,10 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.metro.runtime)
+        }
+        findByName("androidNativeMain")?.dependencies {
+            implementation("org.jetbrains.compose.ui:ui-util:0.0.0-android-native")
+            implementation(libs.kotlinx.io)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)

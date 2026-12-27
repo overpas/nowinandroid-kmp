@@ -16,9 +16,6 @@
 
 package com.skydoves.nowinandroid.core.database.di
 
-import androidx.room3.RoomDatabase
-import androidx.sqlite.SQLiteDriver
-import com.skydoves.nowinandroid.core.common.network.IoDispatcher
 import com.skydoves.nowinandroid.core.database.NiaDatabase
 import com.skydoves.nowinandroid.core.database.dao.NewsResourceDao
 import com.skydoves.nowinandroid.core.database.dao.NewsResourceFtsDao
@@ -29,25 +26,10 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.CoroutineDispatcher
 
 @BindingContainer
 @ContributesTo(AppScope::class)
 object DatabaseBindings {
-
-    @Provides
-    @SingleIn(AppScope::class)
-    fun providesNiaDatabase(
-        builder: RoomDatabase.Builder<NiaDatabase>,
-        // The driver is a binding rather than a constant: the bundled SQLite is a native library,
-        // so a target without one supplies its own.
-        driver: SQLiteDriver,
-        @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ): NiaDatabase = builder
-        .setDriver(driver)
-        .setQueryCoroutineContext(ioDispatcher)
-        .build()
 
     @Provides
     fun providesTopicsDao(database: NiaDatabase): TopicDao = database.topicDao()

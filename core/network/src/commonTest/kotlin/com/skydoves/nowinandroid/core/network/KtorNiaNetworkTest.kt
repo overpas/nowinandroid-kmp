@@ -17,13 +17,11 @@
 package com.skydoves.nowinandroid.core.network
 
 import com.skydoves.nowinandroid.core.network.ktor.KtorNiaNetwork
-import com.skydoves.sandwich.ApiResponse
-import com.skydoves.sandwich.getOrThrow
-import com.skydoves.sandwich.message
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -31,16 +29,13 @@ import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
-/**
- * The Ktor + Sandwich replacement for Retrofit. What matters is that an HTTP error and a transport
- * failure come back as two distinct `ApiResponse` branches rather than one thrown exception.
- */
 class KtorNiaNetworkTest {
 
     private fun network(handler: MockEngine) = KtorNiaNetwork(
@@ -118,22 +113,28 @@ class KtorNiaNetworkTest {
     }
 
     @Test
-    fun anHttpErrorIsAFailureError() = runTest {
+    fun httpErrorRetainsStatus() = runTest {
         val subject = network(MockEngine { respondError(HttpStatusCode.InternalServerError) })
 
         val response = subject.getTopics()
 
-        val failure = assertIs<ApiResponse.Failure.Error>(response)
-        assertTrue(failure.message().isNotEmpty())
+        val failure = assertIs<ServerResponseException>(response.exceptionOrNull())
+        assertEquals(HttpStatusCode.InternalServerError, failure.response.status)
     }
 
     @Test
-    fun aTransportFailureIsAFailureException() = runTest {
+    fun transportFailureRetainsCause() = runTest {
         val subject = network(MockEngine { throw kotlinx.io.IOException("no network") })
 
         val response = subject.getNewsResources()
 
-        val failure = assertIs<ApiResponse.Failure.Exception>(response)
+        val failure = assertIs<kotlinx.io.IOException>(response.exceptionOrNull())
         assertEquals("no network", failure.message)
+    }
+
+    @Test
+    fun cancellationEscapesResult() = runTest {
+        val subject = network(MockEngine { throw CancellationException("cancelled") })
+        assertFailsWith<CancellationException> { subject.getTopics() }
     }
 }

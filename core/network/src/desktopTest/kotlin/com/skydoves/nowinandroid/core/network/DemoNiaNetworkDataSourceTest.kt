@@ -17,7 +17,6 @@
 package com.skydoves.nowinandroid.core.network
 
 import com.skydoves.nowinandroid.core.network.demo.DemoNiaNetworkDataSource
-import com.skydoves.sandwich.getOrThrow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json

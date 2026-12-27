@@ -22,6 +22,7 @@ plugins {
     alias(libs.plugins.hotswan.compiler) apply false
 }
 
+val benchmark = providers.gradleProperty("niaBenchmark").orNull == "true"
 val hotSwanEnabled = providers.gradleProperty("hotswan.enabled").orNull == "true"
 
 if (hotSwanEnabled) {
@@ -33,6 +34,7 @@ android {
 
     defaultConfig {
         applicationId = "com.skydoves.nowinandroid"
+        if (benchmark) applicationIdSuffix = ".benchmark"
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -63,7 +65,7 @@ dependencies {
     implementation(projects.app.shared)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.androidx.work.runtime)
+    if (!benchmark) implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.android)
     if (hotSwanEnabled) {
         debugImplementation(libs.hotswan.preview)

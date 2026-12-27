@@ -16,11 +16,10 @@
 
 package com.skydoves.nowinandroid.core.datastore
 
-import androidx.datastore.core.CorruptionException
 import com.skydoves.nowinandroid.core.model.data.DarkThemeConfig
 import com.skydoves.nowinandroid.core.model.data.ThemeBrand
 import kotlinx.coroutines.test.runTest
-import okio.Buffer
+import kotlinx.serialization.SerializationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -66,16 +65,13 @@ class UserPreferencesSerializerTest {
             newsResourceChangeListVersion = 9,
         )
 
-        val buffer = Buffer()
-        subject.writeTo(expected, buffer)
-
-        assertEquals(expected, subject.readFrom(buffer))
+        assertEquals(expected, subject.decode(subject.encode(expected)))
     }
 
     @Test
-    fun readingInvalidUserPreferencesThrowsCorruptionException() = runTest {
-        assertFailsWith<CorruptionException> {
-            subject.readFrom(Buffer().apply { writeUtf8("not json") })
+    fun readingInvalidUserPreferencesThrowsSerializationException() = runTest {
+        assertFailsWith<SerializationException> {
+            subject.decode("not json")
         }
     }
 
@@ -83,7 +79,7 @@ class UserPreferencesSerializerTest {
     fun unknownFieldsAreIgnoredSoOlderInstallsStillLoad() = runTest {
         val json = """{"followedTopicIds":["1"],"someFieldFromTheFuture":42}"""
 
-        val read = subject.readFrom(Buffer().apply { writeUtf8(json) })
+        val read = subject.decode(json)
 
         assertEquals(setOf("1"), read.followedTopicIds)
         assertEquals(ThemeBrand.DEFAULT, read.themeBrand)

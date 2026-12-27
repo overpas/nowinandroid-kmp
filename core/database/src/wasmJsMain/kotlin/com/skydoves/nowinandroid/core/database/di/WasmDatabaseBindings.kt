@@ -16,44 +16,28 @@
 
 package com.skydoves.nowinandroid.core.database.di
 
-import androidx.room3.Room
-import androidx.room3.RoomDatabase
-import androidx.sqlite.SQLiteDriver
-import androidx.sqlite.driver.web.WebWorkerSQLiteDriver
-import com.skydoves.nowinandroid.core.database.NIA_DATABASE_NAME
+import app.cash.sqldelight.driver.worker.WebWorkerDriver
+import com.skydoves.nowinandroid.core.common.network.IoDispatcher
 import com.skydoves.nowinandroid.core.database.NiaDatabase
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineDispatcher
 import org.w3c.dom.MODULE
 import org.w3c.dom.Worker
 import org.w3c.dom.WorkerOptions
 import org.w3c.dom.WorkerType
-
-/**
- * The script the SQLite WASM build runs in. It is served from the web app's static resources
- * rather than bundled by Kotlin, because a `Worker` is constructed from a URL the page can fetch.
- */
-private const val SQLITE_WORKER_SCRIPT = "sqlite-worker.js"
 
 @BindingContainer
 @ContributesTo(AppScope::class)
 object WasmDatabaseBindings {
 
     @Provides
-    fun providesDatabaseBuilder(): RoomDatabase.Builder<NiaDatabase> = Room.databaseBuilder(name = NIA_DATABASE_NAME)
-
-    /**
-     * Single instance because it owns a `Worker`: every connection is a message round trip to that
-     * one thread, and starting a second worker would mean a second, unrelated database.
-     */
-    @Provides
     @SingleIn(AppScope::class)
-    fun providesSQLiteDriver(): SQLiteDriver = WebWorkerSQLiteDriver(
-        // A module worker, because the official sqlite-wasm build is ESM only and so the worker
-        // has to `import` it rather than use `importScripts`.
-        Worker(SQLITE_WORKER_SCRIPT, WorkerOptions(type = WorkerType.MODULE)),
-    )
+    fun providesNiaDatabase(@IoDispatcher io: CoroutineDispatcher): NiaDatabase {
+        val worker = Worker("sqlite-worker.js", WorkerOptions(type = WorkerType.MODULE))
+        return NiaDatabase(WebWorkerDriver(worker), io, createSchema = true)
+    }
 }

@@ -20,6 +20,9 @@ plugins {
 
 kotlin {
     sourceSets {
+        val skikoMain by creating { dependsOn(commonMain.get()) }
+        getByName("nonAndroidMain").dependsOn(skikoMain)
+        findByName("androidNativeMain")?.dependsOn(skikoMain)
         commonMain.dependencies {
             api(projects.core.designsystem)
             api(projects.core.model)

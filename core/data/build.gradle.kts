@@ -19,8 +19,22 @@ plugins {
     alias(libs.plugins.metro)
 }
 
+val benchmark = providers.gradleProperty("niaBenchmark").orNull == "true"
+
 kotlin {
     sourceSets {
+        val foregroundSyncMain by creating { dependsOn(commonMain.get()) }
+        getByName("nonAndroidMain").dependsOn(foregroundSyncMain)
+        // Keep WorkManager in the ordinary Android app. The comparison APK uses the
+        // same process-scoped scheduler as the Android Native build.
+        androidMain.get().apply {
+            if (benchmark) {
+                dependsOn(foregroundSyncMain)
+            } else {
+                kotlin.srcDir("src/workManager/kotlin")
+            }
+        }
+
         commonMain.dependencies {
             api(projects.core.model)
             api(projects.core.common)
@@ -36,9 +50,13 @@ kotlin {
         getByName("wasmJsMain").dependencies {
             implementation(libs.kotlinx.browser)
         }
+        findByName("androidNativeMain")?.apply {
+            dependsOn(getByName("nonAndroidMain"))
+            dependencies { implementation("org.jetbrains.compose.ui:ui-util:0.0.0-android-native") }
+        }
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
-            implementation(libs.androidx.work.runtime)
+            if (!benchmark) implementation(libs.androidx.work.runtime)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

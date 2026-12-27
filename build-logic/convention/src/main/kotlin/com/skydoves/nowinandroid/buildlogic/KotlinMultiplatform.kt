@@ -51,13 +51,12 @@ internal fun Project.configureKotlinMultiplatform(extension: KotlinMultiplatform
             compilerOptions { jvmTarget.set(JvmTarget.fromTarget(jvmTargetVersion)) }
         }
 
-        // No iosX64: Room 3 and androidx.sqlite 2.7.0 stopped publishing that target, and an Intel
-        // simulator is not something this app needs to support.
         iosArm64()
         iosSimulatorArm64()
 
         wasmJs { browser() }
 
+        this@configureKotlinMultiplatform.configureAndroidNative(this)
         applyDefaultHierarchyTemplate()
 
         compilerOptions {
@@ -75,9 +74,7 @@ internal fun Project.configureKotlinMultiplatform(extension: KotlinMultiplatform
             val nonAndroidMain = create("nonAndroidMain") { dependsOn(getByName("commonMain")) }
             dependOn(nonAndroidMain, "iosMain", "desktopMain", "wasmJsMain")
 
-            // The test counterpart. Room's bundled SQLite ships a JNI library that an Android
-            // *host* unit test cannot load, so tests that touch a real database live here and run
-            // on the desktop JVM and on iOS instead.
+            // Tests running against real SQLite drivers on the desktop JVM and iOS.
             val nonAndroidTest = create("nonAndroidTest") { dependsOn(getByName("commonTest")) }
             dependOn(nonAndroidTest, "iosTest", "desktopTest")
 

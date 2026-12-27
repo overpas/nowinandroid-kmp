@@ -22,7 +22,7 @@ import com.skydoves.nowinandroid.core.network.generated.resources.Res
 import com.skydoves.nowinandroid.core.network.model.NetworkChangeList
 import com.skydoves.nowinandroid.core.network.model.NetworkNewsResource
 import com.skydoves.nowinandroid.core.network.model.NetworkTopic
-import com.skydoves.sandwich.ApiResponse
+import com.skydoves.nowinandroid.core.network.networkResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -44,30 +44,22 @@ class DemoNiaNetworkDataSource(
     private val networkJson: Json,
 ) : NiaNetworkDataSource {
 
-    override suspend fun getTopics(ids: List<String>?): ApiResponse<List<NetworkTopic>> = readAsset(TOPICS_ASSET)
+    override suspend fun getTopics(ids: List<String>?): Result<List<NetworkTopic>> = readAsset(TOPICS_ASSET)
 
-    override suspend fun getNewsResources(ids: List<String>?): ApiResponse<List<NetworkNewsResource>> =
-        readAsset(NEWS_ASSET)
+    override suspend fun getNewsResources(ids: List<String>?): Result<List<NetworkNewsResource>> = readAsset(NEWS_ASSET)
 
-    override suspend fun getTopicChangeList(after: Int?): ApiResponse<List<NetworkChangeList>> =
+    override suspend fun getTopicChangeList(after: Int?): Result<List<NetworkChangeList>> =
         getTopics().mapToChangeList(NetworkTopic::id)
 
-    override suspend fun getNewsResourceChangeList(after: Int?): ApiResponse<List<NetworkChangeList>> =
+    override suspend fun getNewsResourceChangeList(after: Int?): Result<List<NetworkChangeList>> =
         getNewsResources().mapToChangeList(NetworkNewsResource::id)
 
     @OptIn(ExperimentalResourceApi::class)
-    private suspend inline fun <reified T> readAsset(fileName: String): ApiResponse<List<T>> =
-        withContext(ioDispatcher) {
-            try {
-                ApiResponse.Success(
-                    networkJson.decodeFromString<List<T>>(
-                        Res.readBytes("files/$fileName").decodeToString(),
-                    ),
-                )
-            } catch (throwable: Throwable) {
-                ApiResponse.exception(throwable)
-            }
+    private suspend inline fun <reified T> readAsset(fileName: String): Result<List<T>> = withContext(ioDispatcher) {
+        networkResult {
+            networkJson.decodeFromString<List<T>>(Res.readBytes("files/$fileName").decodeToString())
         }
+    }
 
     private companion object {
         const val NEWS_ASSET = "news.json"
@@ -79,20 +71,9 @@ class DemoNiaNetworkDataSource(
  * Converts a list of [T] to change list of all the items in it where [idGetter] defines the
  * [NetworkChangeList.id]
  */
-private fun <T> ApiResponse<List<T>>.mapToChangeList(idGetter: (T) -> String): ApiResponse<List<NetworkChangeList>> =
-    when (this) {
-        is ApiResponse.Success -> ApiResponse.Success(
-            data.mapIndexed { index, item ->
-                NetworkChangeList(
-                    id = idGetter(item),
-                    changeListVersion = index,
-                    isDelete = false,
-                )
-            },
-        )
-
-        // `Failure.Error` and `Failure.Exception` are both `Failure<Nothing>`, so they widen to any
-        // `ApiResponse<T>`; the `Failure<T>` interface itself is invariant and would not.
-        is ApiResponse.Failure.Error -> this
-        is ApiResponse.Failure.Exception -> this
+private fun <T> Result<List<T>>.mapToChangeList(idGetter: (T) -> String): Result<List<NetworkChangeList>> =
+    map { items ->
+        items.mapIndexed { index, item ->
+            NetworkChangeList(id = idGetter(item), changeListVersion = index, isDelete = false)
+        }
     }

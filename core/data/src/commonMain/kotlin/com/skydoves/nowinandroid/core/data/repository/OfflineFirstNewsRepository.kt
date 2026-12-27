@@ -32,7 +32,6 @@ import com.skydoves.nowinandroid.core.model.data.NewsResource
 import com.skydoves.nowinandroid.core.network.NiaNetworkDataSource
 import com.skydoves.nowinandroid.core.network.model.NetworkNewsResource
 import com.skydoves.nowinandroid.core.notifications.Notifier
-import com.skydoves.sandwich.getOrThrow
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject

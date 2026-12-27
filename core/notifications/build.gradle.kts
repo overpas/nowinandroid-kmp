@@ -26,6 +26,9 @@ kotlin {
             api(projects.core.common)
             implementation(libs.metro.runtime)
         }
+        findByName("androidNativeMain")?.apply {
+            dependencies { implementation("org.jetbrains.compose.ui:ui-util:0.0.0-android-native") }
+        }
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
         }

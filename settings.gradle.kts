@@ -42,6 +42,13 @@ dependencyResolutionManagement {
     // Node and Yarn — while letting that registration exist instead of failing the build.
     repositoriesMode = RepositoriesMode.PREFER_SETTINGS
     repositories {
+        if (providers.gradleProperty("androidNative").isPresent) {
+            val repo = file(".gradle/android-native/0.1.0-alpha.1/maven")
+            check(repo.isDirectory) { "Run python3 scripts/prepare-android-native.py first" }
+            maven(repo) {
+                content { includeVersionByRegex("org[.]jetbrains[.].*", ".*", "0[.]0[.]0-android-native") }
+            }
+        }
         google {
             content {
                 includeGroupByRegex("androidx\\..*")
@@ -118,4 +125,8 @@ check(JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_17)) {
     Now in Android KMP requires JDK 17+ but it is currently using JDK ${JavaVersion.current()}.
     Java Home: [${System.getProperty("java.home")}]
     """.trimIndent()
+}
+
+if (providers.gradleProperty("androidNative").isPresent) {
+    include(":androidNative:launcher", ":androidNative:sqlite", ":androidNative:ui", ":app:nativeApp")
 }

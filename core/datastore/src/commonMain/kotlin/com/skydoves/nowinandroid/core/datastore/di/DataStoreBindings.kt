@@ -16,45 +16,45 @@
 
 package com.skydoves.nowinandroid.core.datastore.di
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.core.DataStoreFactory
-import androidx.datastore.core.okio.OkioStorage
+import com.skydoves.nowinandroid.core.datastore.PreferenceStore
+import com.skydoves.nowinandroid.core.datastore.UserPreferenceStore
 import com.skydoves.nowinandroid.core.datastore.UserPreferences
-import com.skydoves.nowinandroid.core.datastore.UserPreferencesSerializer
-import kotlinx.coroutines.CoroutineScope
-import okio.FileSystem
-import okio.Path.Companion.toPath
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readString
+import kotlinx.io.writeString
 
-/**
- * Resolves the absolute path of a file in the app's private storage. Only the platform knows where
- * that is, so each one contributes its own implementation.
- */
 fun interface DataStorePathProducer {
     fun producePath(fileName: String): String
 }
 
 internal const val USER_PREFERENCES_FILE_NAME = "user_preferences.json"
 
-/**
- * The preferences store for a platform that has a real filesystem.
- *
- * `DataStoreFactory` is deliberately not called from common code. Its wasm actual is
- * `TODO("Not yet implemented")` in DataStore 1.2.1, so a browser build reaching this would compile
- * and then throw on first use. Each platform names its own store instead, and the browser supplies
- * one that does not go through the factory at all.
- *
- * The [FileSystem] is a parameter rather than `FileSystem.SYSTEM` because okio declares no `SYSTEM`
- * on a platform without files.
- */
-fun okioUserPreferencesDataStore(
-    fileSystem: FileSystem,
+internal fun fileUserPreferencesStore(
     pathProducer: DataStorePathProducer,
-    scope: CoroutineScope,
-): DataStore<UserPreferences> = DataStoreFactory.create(
-    storage = OkioStorage(
-        fileSystem = fileSystem,
-        serializer = UserPreferencesSerializer,
-        producePath = { pathProducer.producePath(USER_PREFERENCES_FILE_NAME).toPath() },
-    ),
-    scope = scope,
-)
+    ioDispatcher: CoroutineDispatcher,
+): PreferenceStore<UserPreferences> {
+    val path by lazy { Path(pathProducer.producePath(USER_PREFERENCES_FILE_NAME)) }
+    return UserPreferenceStore(
+        read = {
+            withContext(ioDispatcher) {
+                if (SystemFileSystem.exists(path)) {
+                    SystemFileSystem.source(path).buffered().use { it.readString() }
+                } else {
+                    null
+                }
+            }
+        },
+        write = { json ->
+            withContext(ioDispatcher) {
+                // Keep the temporary file on the same filesystem as the original.
+                val temporary = Path("$path.tmp")
+                SystemFileSystem.sink(temporary).buffered().use { it.writeString(json) }
+                SystemFileSystem.atomicMove(temporary, path)
+            }
+        },
+    )
+}

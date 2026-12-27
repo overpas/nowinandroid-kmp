@@ -16,28 +16,12 @@
 
 package com.skydoves.nowinandroid.core.database.model
 
-import androidx.room3.Embedded
-import androidx.room3.Junction
-import androidx.room3.Relation
 import com.skydoves.nowinandroid.core.model.data.NewsResource
 
 /**
  * External data layer representation of a fully populated NiA news resource
  */
-data class PopulatedNewsResource(
-    @Embedded
-    val entity: NewsResourceEntity,
-    @Relation(
-        parentColumns = ["id"],
-        entityColumns = ["id"],
-        associateBy = Junction(
-            value = NewsResourceTopicCrossRef::class,
-            parentColumns = ["news_resource_id"],
-            entityColumns = ["topic_id"],
-        ),
-    )
-    val topics: List<TopicEntity>,
-)
+data class PopulatedNewsResource(val entity: NewsResourceEntity, val topics: List<TopicEntity>)
 
 fun PopulatedNewsResource.asExternalModel() = NewsResource(
     id = entity.id,

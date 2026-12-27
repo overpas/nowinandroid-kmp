@@ -53,14 +53,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import com.skydoves.landscapist.ImageOptions
-import com.skydoves.landscapist.components.rememberImageComponent
-import com.skydoves.landscapist.image.LandscapistImage
-import com.skydoves.landscapist.placeholder.shimmer.ShimmerPlugin
 import com.skydoves.nowinandroid.core.designsystem.component.NiaIconToggleButton
+import com.skydoves.nowinandroid.core.designsystem.component.NiaRemoteImage
 import com.skydoves.nowinandroid.core.designsystem.component.NiaTopicTag
 import com.skydoves.nowinandroid.core.designsystem.component.cursorHoverIcon
-import com.skydoves.nowinandroid.core.designsystem.component.rememberNiaShimmer
 import com.skydoves.nowinandroid.core.designsystem.generated.resources.core_designsystem_ic_placeholder_default
 import com.skydoves.nowinandroid.core.designsystem.icon.NiaIcons
 import com.skydoves.nowinandroid.core.designsystem.theme.NiaTheme
@@ -175,37 +171,16 @@ fun NewsResourceHeaderImage(headerImageUrl: String?) {
     val placeholder = painterResource(
         DesignSystemRes.drawable.core_designsystem_ic_placeholder_default,
     )
-    val isLocalInspection = LocalInspectionMode.current
-    val shimmer = rememberNiaShimmer()
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(180.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (isLocalInspection || headerImageUrl.isNullOrEmpty()) {
-            Image(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp),
-                contentScale = ContentScale.Crop,
-                painter = placeholder,
-                // TODO b/226661685: Investigate using alt text of image to populate content
-                // description; decorative image for now.
-                contentDescription = null,
-            )
-            return@Box
-        }
-
-        LandscapistImage(
-            imageModel = { headerImageUrl },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-            imageOptions = ImageOptions(contentScale = ContentScale.Crop),
-            component = rememberImageComponent {
-                +ShimmerPlugin(shimmer = shimmer)
-            },
+        NiaRemoteImage(
+            url = headerImageUrl,
+            modifier = Modifier.fillMaxWidth().height(180.dp),
+            contentDescription = null,
             failure = {
                 Image(
                     modifier = Modifier

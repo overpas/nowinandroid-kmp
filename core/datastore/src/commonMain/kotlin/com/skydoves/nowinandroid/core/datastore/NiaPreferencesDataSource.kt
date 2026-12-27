@@ -16,7 +16,6 @@
 
 package com.skydoves.nowinandroid.core.datastore
 
-import androidx.datastore.core.DataStore
 import com.skydoves.nowinandroid.core.common.log.NiaLogger
 import com.skydoves.nowinandroid.core.model.data.DarkThemeConfig
 import com.skydoves.nowinandroid.core.model.data.ThemeBrand
@@ -27,13 +26,13 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
-import okio.IOException
+import kotlinx.io.IOException
 
 private const val TAG = "NiaPreferences"
 
 @Inject
 @SingleIn(AppScope::class)
-class NiaPreferencesDataSource(private val userPreferences: DataStore<UserPreferences>) {
+class NiaPreferencesDataSource(private val userPreferences: PreferenceStore<UserPreferences>) {
     val userData: Flow<UserData> = userPreferences.data
         .map {
             UserData(

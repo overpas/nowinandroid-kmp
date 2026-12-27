@@ -16,17 +16,19 @@
 
 package com.skydoves.nowinandroid.core.database.di
 
-import androidx.room3.Room
-import androidx.room3.RoomDatabase
-import androidx.sqlite.SQLiteDriver
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.driver.native.NativeSqliteDriver
+import com.skydoves.nowinandroid.core.common.network.IoDispatcher
 import com.skydoves.nowinandroid.core.database.NIA_DATABASE_NAME
 import com.skydoves.nowinandroid.core.database.NiaDatabase
+import com.skydoves.nowinandroid.core.database.sql.CatalogDatabase
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CoroutineDispatcher
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
@@ -37,8 +39,22 @@ import platform.Foundation.NSUserDomainMask
 object IosDatabaseBindings {
 
     @Provides
-    fun providesDatabaseBuilder(): RoomDatabase.Builder<NiaDatabase> =
-        Room.databaseBuilder(name = "${documentDirectory()}/$NIA_DATABASE_NAME")
+    @SingleIn(AppScope::class)
+    fun providesNiaDatabase(@IoDispatcher io: CoroutineDispatcher): NiaDatabase {
+        val driver = NativeSqliteDriver(
+            schema = CatalogDatabase.Schema.synchronous(),
+            name = NIA_DATABASE_NAME,
+            onConfiguration = {
+                it.copy(
+                    extendedConfig = it.extendedConfig.copy(
+                        basePath = documentDirectory(),
+                        foreignKeyConstraints = true,
+                    ),
+                )
+            },
+        )
+        return NiaDatabase(driver, io)
+    }
 
     @OptIn(ExperimentalForeignApi::class)
     private fun documentDirectory(): String {
@@ -51,7 +67,4 @@ object IosDatabaseBindings {
         )
         return requireNotNull(url?.path) { "Unable to resolve the iOS documents directory" }
     }
-
-    @Provides
-    fun providesSQLiteDriver(): SQLiteDriver = BundledSQLiteDriver()
 }

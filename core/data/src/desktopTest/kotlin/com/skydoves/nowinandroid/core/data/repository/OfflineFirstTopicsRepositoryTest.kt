@@ -29,7 +29,6 @@ import com.skydoves.nowinandroid.core.datastore.UserPreferences
 import com.skydoves.nowinandroid.core.model.data.Topic
 import com.skydoves.nowinandroid.core.network.model.NetworkTopic
 import com.skydoves.nowinandroid.core.testing.util.InMemoryDataStore
-import com.skydoves.sandwich.getOrThrow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

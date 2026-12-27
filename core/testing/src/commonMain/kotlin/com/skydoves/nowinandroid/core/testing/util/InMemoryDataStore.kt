@@ -16,7 +16,7 @@
 
 package com.skydoves.nowinandroid.core.testing.util
 
-import androidx.datastore.core.DataStore
+import com.skydoves.nowinandroid.core.datastore.PreferenceStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,9 +24,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * A [DataStore] that keeps its value in memory, so preference tests do not need a file system.
+ * A [PreferenceStore] that keeps its value in memory, so preference tests do not need a file system.
  */
-class InMemoryDataStore<T>(initialValue: T) : DataStore<T> {
+class InMemoryDataStore<T>(initialValue: T) : PreferenceStore<T> {
 
     private val state = MutableStateFlow(initialValue)
     private val mutex = Mutex()
