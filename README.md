@@ -17,7 +17,8 @@
 </p>
 
 > This fork adds an [Android Native build](androidNative/README.md) to [skydoves/nowinandroid-kmp at 402e84e](https://github.com/skydoves/nowinandroid-kmp/commit/402e84e06fd4c4e191e67efde662a175813c2477).
-> The Android JVM and Kotlin/Native APKs share the original six feature modules. See [benchmarks](benchmarks/README.md) for the comparison.
+> The Android JVM and Kotlin/Native APKs share the original six feature modules.
+> See the [ARM64 benchmark results](benchmarks/results/arm64-api36/README.md) or [run the comparison](benchmarks/README.md).
 
 > [!IMPORTANT]
 > This project is a port of [**Now in Android**](https://github.com/android/nowinandroid), designed and built by the Android team at Google and licensed under Apache 2.0. All of the product design, the app's content, its architecture guidance, and its demo data come from that project. This repository only moves it onto Kotlin Multiplatform; the original is the reference implementation and the place to look for the canonical Android version.

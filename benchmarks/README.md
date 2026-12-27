@@ -1,5 +1,8 @@
 # Comparing the two Android builds
 
+The [Android 16 ARM64 emulator results](results/arm64-api36/README.md) include startup,
+memory, scrolling, CPU usage, [release screenshots and APK sizes](results/arm64-api36/release.md).
+
 The default comparison runs the JVM and Android Native implementations of the same KMP app.
 Both use `NiaAppRoot`, the six upstream features, Metro, SQLDelight, a foreground sync
 coroutine, the same preferences and the Ktor image loader. There is one native APK.
