@@ -44,3 +44,17 @@ the exact unstripped library. Of 16,820,948 bytes in `.text`, 5,951,540 bytes ar
 functions named under `androidx.compose` and 814,520 are named under
 `com.skydoves.nowinandroid`. Inlining, generated functions and native symbols limit
 the attribution. Roughly 9.7 MiB of the library lies outside `.text`.
+
+## Release builds by Android ABI
+
+The [single-ABI build](../../../androidNative/README.md) linked and packaged all four
+targets. Each APK passed signature verification and `zipalign -c -P 16 4`, contained one
+`libnia.so`, exported `ANativeActivity_onCreate` and had 16 KiB aligned ELF load segments.
+The DEX and assets were identical across the four APKs. Only ARM64 was run on the emulator.
+
+| ABI | APK bytes | Stored `libnia.so` bytes | Verification |
+|---|---:|---:|---|
+| `arm64-v8a` | 27,115,013 | 26,996,760 | Packaging, feature checks and benchmarks |
+| `armeabi-v7a` | 25,048,155 | 24,929,900 | Packaging |
+| `x86_64` | 30,316,418 | 30,198,168 | Packaging |
+| `x86` | 29,127,699 | 29,009,452 | Packaging |
