@@ -29,6 +29,7 @@ import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 import org.jetbrains.skia.impl.use
 import org.jetbrains.skia.svg.SVGDOM
+import org.jetbrains.skia.svg.SVGLength
 import org.jetbrains.skia.svg.SVGLengthContext
 import kotlin.math.roundToInt
 
@@ -57,14 +58,25 @@ internal actual fun decodeImage(bytes: ByteArray, svg: Boolean): ImageBitmap? {
 
 private fun decodeSvg(bytes: ByteArray): ImageBitmap? = Data.makeFromBytes(bytes).use { data ->
     SVGDOM(data).use { document ->
-        val size = document.root?.use { it.getIntrinsicSize(SVGLengthContext(384f, 384f)) } ?: return null
-        val scale = 384f / maxOf(size.x, size.y).takeIf { it > 0f }.let { it ?: 384f }
-        val width = (size.x * scale).roundToInt().coerceIn(1, 384)
-        val height = (size.y * scale).roundToInt().coerceIn(1, 384)
-        document.setContainerSize(384f, 384f)
+        // The demo icons use a viewBox without width or height. Skia reports
+        // zero intrinsic dimensions for percentage lengths without a viewport.
+        val (width, height) = document.root?.use { root ->
+            val viewBox = root.viewBox
+            val size = root.getIntrinsicSize(SVGLengthContext(384f, 384f))
+            val ratio = when {
+                size.x > 0 && size.y > 0 -> size.x / size.y
+                viewBox != null && viewBox.width > 0 && viewBox.height > 0 -> viewBox.width / viewBox.height
+                else -> 1f
+            }
+            val width = minOf(384f, 384f * ratio).roundToInt().coerceAtLeast(1)
+            val height = minOf(384f, 384f / ratio).roundToInt().coerceAtLeast(1)
+            root.width = SVGLength(width.toFloat())
+            root.height = SVGLength(height.toFloat())
+            width to height
+        } ?: return null
+        document.setContainerSize(width.toFloat(), height.toFloat())
         Surface.makeRasterN32Premul(width, height).use { target ->
             target.canvas.clear(0)
-            target.canvas.scale(scale, scale)
             document.render(target.canvas)
             target.makeImageSnapshot().use { it.toComposeImageBitmap() }
         }
