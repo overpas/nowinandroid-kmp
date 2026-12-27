@@ -1,10 +1,14 @@
 """Host checks for launch parsing, the trace windows and completeness of comparisons."""
 import itertools
+from io import BytesIO
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from PIL import Image
+
+import artwork
 import compare
 import device
 import scroll
@@ -12,6 +16,12 @@ import summarize
 
 
 class Benchmarks(unittest.TestCase):
+    def test_blank_artwork_fails(self):
+        png = BytesIO()
+        Image.new("RGB", (270, 600), "black").save(png, "PNG")
+        for route in ("fresh", "feed", "interests"):
+            self.assertFalse(artwork.contains_artwork(png.getvalue(), route))
+
     def test_order_blocks(self):
         for apps in (("native", "jvm"), ("native", "jvm", "upstream")):
             expected = set(itertools.permutations(apps))

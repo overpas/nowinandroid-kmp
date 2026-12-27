@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import scroll
+from artwork import verify_artwork
 from device import APPS, TOPICS, launch, package, reset, shell, stop, subscribe, verify_feed, wait_for
 
 STARTUP = ("fresh", "returning", "warm")
@@ -79,14 +80,19 @@ def prepare(apps):
         print(f"Verified {app} first run", flush=True)
 
 
-def prepare_feed(apps):
+def prepare_feed(apps, artwork):
     for app in apps:
         reset(app)
         launch(app)
         subscribe(app)
         stop(app)
         launch(app)
-        verify_feed(app)
+        screen = verify_feed(app)
+        if artwork:
+            verify_artwork(app, "feed")
+            screen.tap("Interests")
+            wait_for(app, "Accessibility", "Follow interest")
+            verify_artwork(app, "interests")
         stop(app)
         print(f"Verified {app} persisted feed", flush=True)
 
@@ -139,7 +145,7 @@ def launch_metrics(app, displayed, info, logs, since):
     }
 
 
-def scrolling(app, scenario, path, display):
+def scrolling(app, scenario, path, display, artwork):
     stop(app)
     launch(app)
     screen = verify_feed(app)
@@ -165,6 +171,8 @@ def scrolling(app, scenario, path, display):
             raise RuntimeError(f"{app} did not return to the top of {scenario}")
         shell(f"input swipe {x} {top} {x} {bottom} 300; sleep 1")
 
+    if artwork:
+        verify_artwork(app, scenario)
     cycles = 2
     scroll.capture(path, [down, "sleep 0.8", up, "sleep 0.8"] * cycles)
     wait_for(app, "Interests" if interests else "For you", marker)
@@ -177,14 +185,14 @@ def run(args):
     apps = args.apps
     metadata_file = out / "device.json"
     device = metadata(apps)
-    device.update(rounds=args.rounds, scenarios=args.scenarios, art="speed")
+    device.update(rounds=args.rounds, scenarios=args.scenarios, art="speed", artwork_checked=args.require_artwork)
     metadata_file.write_text(json.dumps(device, indent=2) + "\n")
     prepare(apps)
     seeded = False
     renderers = {}
     for scenario in args.scenarios:
         if scenario != "fresh" and not seeded:
-            prepare_feed(apps)
+            prepare_feed(apps, args.require_artwork)
             seeded = True
         for index, order in enumerate(orders(apps, args.rounds), start=1):
             for seq, app in enumerate(order, start=1):
@@ -193,10 +201,12 @@ def run(args):
                 try:
                     if scenario in STARTUP:
                         metrics = startup(app, scenario)
+                        if args.require_artwork:
+                            verify_artwork(app, "fresh" if scenario == "fresh" else "feed")
                         log = out / "startup.csv"
                     else:
                         trace = out / f"{scenario}-{index}-{app}.pftrace"
-                        metrics = scrolling(app, scenario, trace, device["display"])
+                        metrics = scrolling(app, scenario, trace, device["display"], args.require_artwork)
                         log = out / "scroll.csv"
                         if renderers.setdefault(app, metrics["renderer"]) != metrics["renderer"]:
                             raise RuntimeError(f"Renderer changed for {app}")
@@ -217,6 +227,7 @@ if __name__ == "__main__":
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--scenarios", nargs="+", choices=STARTUP + LISTS, default=STARTUP + LISTS)
+    parser.add_argument("--require-artwork", action="store_true", help="Verify remote images on a portrait phone")
     parser.add_argument("--reset", action="store_true", required=True, help="Clear the selected apps' data")
     args = parser.parse_args()
     if args.rounds < 1 or len(set(args.apps)) != len(args.apps):
