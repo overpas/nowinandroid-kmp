@@ -16,28 +16,34 @@
 
 package com.skydoves.nowinandroid.core.database.di
 
-import androidx.room3.Room
-import androidx.room3.RoomDatabase
-import androidx.sqlite.SQLiteDriver
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.cash.sqldelight.async.coroutines.synchronous
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.skydoves.nowinandroid.core.common.network.IoDispatcher
 import com.skydoves.nowinandroid.core.database.NIA_DATABASE_NAME
 import com.skydoves.nowinandroid.core.database.NiaDatabase
+import com.skydoves.nowinandroid.core.database.sql.CatalogDatabase
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
+import java.util.Properties
 
 @BindingContainer
 @ContributesTo(AppScope::class)
 object DesktopDatabaseBindings {
 
     @Provides
-    fun providesDatabaseBuilder(): RoomDatabase.Builder<NiaDatabase> {
+    @SingleIn(AppScope::class)
+    fun providesNiaDatabase(@IoDispatcher io: CoroutineDispatcher): NiaDatabase {
         val directory = File(System.getProperty("user.home"), ".nowinandroid").apply { mkdirs() }
-        return Room.databaseBuilder(name = File(directory, NIA_DATABASE_NAME).absolutePath)
+        val driver = JdbcSqliteDriver(
+            url = "jdbc:sqlite:$directory/$NIA_DATABASE_NAME",
+            properties = Properties().apply { setProperty("foreign_keys", "true") },
+            schema = CatalogDatabase.Schema.synchronous(),
+        )
+        return NiaDatabase(driver, io)
     }
-
-    @Provides
-    fun providesSQLiteDriver(): SQLiteDriver = BundledSQLiteDriver()
 }

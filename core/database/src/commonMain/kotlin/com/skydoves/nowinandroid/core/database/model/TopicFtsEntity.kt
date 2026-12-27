@@ -16,30 +16,13 @@
 
 package com.skydoves.nowinandroid.core.database.model
 
-import androidx.room3.ColumnInfo
-import androidx.room3.Entity
-import androidx.room3.Fts4
-
 /**
  * Fts entity for the topic.
  */
-@Entity(tableName = "topicsFts")
-// `contentEntity` is spelled out even though `Any::class` is its default: on Kotlin/Native the
-// KSP processor cannot resolve the annotation's default value and fails with "Cannot find external
-// content entity class".
-@Fts4(contentEntity = Any::class)
 data class TopicFtsEntity(
-
-    @ColumnInfo(name = "topicId")
     val topicId: String,
-
-    @ColumnInfo(name = "name")
     val name: String,
-
-    @ColumnInfo(name = "shortDescription")
     val shortDescription: String,
-
-    @ColumnInfo(name = "longDescription")
     val longDescription: String,
 )
 

@@ -16,20 +16,9 @@
 
 package com.skydoves.nowinandroid.core.database.model
 
-import androidx.room3.ColumnInfo
-import androidx.room3.Entity
-import androidx.room3.PrimaryKey
 import kotlin.time.Instant
 
 /**
  * Defines a database entity that stores recent search queries.
  */
-@Entity(
-    tableName = "recentSearchQueries",
-)
-data class RecentSearchQueryEntity(
-    @PrimaryKey
-    val query: String,
-    @ColumnInfo
-    val queriedDate: Instant,
-)
+data class RecentSearchQueryEntity(val query: String, val queriedDate: Instant)

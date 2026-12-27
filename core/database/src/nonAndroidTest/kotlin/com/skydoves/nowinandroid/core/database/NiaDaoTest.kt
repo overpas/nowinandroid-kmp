@@ -16,13 +16,10 @@
 
 package com.skydoves.nowinandroid.core.database
 
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.skydoves.nowinandroid.core.database.model.NewsResourceEntity
 import com.skydoves.nowinandroid.core.database.model.NewsResourceTopicCrossRef
 import com.skydoves.nowinandroid.core.database.model.RecentSearchQueryEntity
 import com.skydoves.nowinandroid.core.database.model.TopicEntity
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -37,10 +34,7 @@ import kotlin.time.Instant
  */
 class NiaDaoTest {
 
-    private val db = Room.inMemoryDatabaseBuilder<NiaDatabase>()
-        .setDriver(BundledSQLiteDriver())
-        .setQueryCoroutineContext(Dispatchers.Default)
-        .build()
+    private val db = openTestDatabase()
 
     private val topicDao = db.topicDao()
     private val newsResourceDao = db.newsResourceDao()

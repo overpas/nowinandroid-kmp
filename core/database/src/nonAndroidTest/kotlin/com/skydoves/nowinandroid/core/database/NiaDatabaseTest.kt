@@ -16,31 +16,23 @@
 
 package com.skydoves.nowinandroid.core.database
 
-import androidx.room3.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.skydoves.nowinandroid.core.database.model.NewsResourceEntity
 import com.skydoves.nowinandroid.core.database.model.NewsResourceFtsEntity
 import com.skydoves.nowinandroid.core.database.model.NewsResourceTopicCrossRef
 import com.skydoves.nowinandroid.core.database.model.TopicEntity
 import com.skydoves.nowinandroid.core.database.model.asFtsEntity
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.time.Instant
 
-/**
- * Guards the two things that are genuinely new on this platform: Room 3 running against the
- * bundled SQLite driver off Android, and FTS4 being compiled into that bundled build.
- */
+/** Exercises relational queries and SQLite full-text search against a real database. */
 class NiaDatabaseTest {
 
-    private val db = Room.inMemoryDatabaseBuilder<NiaDatabase>()
-        .setDriver(BundledSQLiteDriver())
-        .setQueryCoroutineContext(Dispatchers.Default)
-        .build()
+    private val db = openTestDatabase()
 
     @AfterTest
     fun tearDown() = db.close()
@@ -86,6 +78,45 @@ class NiaDatabaseTest {
         assertEquals(listOf("1"), db.topicFtsDao().searchAllTopics("*Compos*").first())
         assertEquals(listOf("n2"), db.newsResourceFtsDao().searchAllNewsResources("*Room*").first())
         assertEquals(emptyList(), db.topicFtsDao().searchAllTopics("*ompos*").first())
+    }
+
+    @Test
+    fun updatesKeepLinksAndFiltersIncludeAllRelatedTopics() = runTest {
+        val articles = db.newsResourceDao()
+        db.topicDao().upsertTopics(listOf(topic("1", "Compose"), topic("2", "Testing")))
+        articles.upsertNewsResources(listOf(newsResource("n1", "Old title")))
+        val links = listOf(NewsResourceTopicCrossRef("n1", "2"), NewsResourceTopicCrossRef("n1", "1"))
+        articles.insertOrIgnoreTopicCrossRefEntities(links + links)
+        articles.upsertNewsResources(listOf(newsResource("n1", "New title")))
+        db.topicDao().upsertTopics(listOf(topic("1", "UI")))
+
+        val item = articles.getNewsResources(useFilterTopicIds = true, filterTopicIds = setOf("1")).first().single()
+        assertEquals("New title", item.entity.title)
+        assertEquals(listOf("UI", "Testing"), item.topics.map { it.name })
+        assertEquals(emptyList(), articles.getNewsResourceIds(useFilterNewsIds = true).first())
+    }
+
+    @Test
+    fun invalidCrossReferenceRollsBackTheWholeBatch() = runTest {
+        val articles = db.newsResourceDao()
+        db.topicDao().upsertTopics(listOf(topic("1", "Compose")))
+        articles.upsertNewsResources(listOf(newsResource("n1", "News")))
+        assertFails {
+            articles.insertOrIgnoreTopicCrossRefEntities(
+                listOf(NewsResourceTopicCrossRef("n1", "1"), NewsResourceTopicCrossRef("n1", "unknown")),
+            )
+        }
+        assertEquals(emptyList(), articles.getNewsResources().first().single().topics)
+    }
+
+    @Test
+    fun repeatedIndexingReplacesSearchTerms() = runTest {
+        val index = db.newsResourceFtsDao()
+        index.insertAll(listOf(NewsResourceFtsEntity("n1", "Compose", "Old")))
+        index.insertAll(listOf(NewsResourceFtsEntity("n1", "Jetpack", "Updated")))
+        assertEquals(1, index.getCount().first())
+        assertEquals(emptyList(), index.searchAllNewsResources("*Compos*").first())
+        assertEquals(listOf("n1"), index.searchAllNewsResources("*Jet*").first())
     }
 
     private fun topic(id: String, name: String) = TopicEntity(

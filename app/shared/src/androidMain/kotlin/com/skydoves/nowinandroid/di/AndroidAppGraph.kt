@@ -23,8 +23,7 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 
 /**
- * The only graph that needs a factory, because Room, DataStore and the connectivity monitor all
- * need an Android `Context`.
+ * SQLite, preferences and the connectivity monitor need an Android `Context`.
  */
 @DependencyGraph(AppScope::class)
 @SingleIn(AppScope::class)

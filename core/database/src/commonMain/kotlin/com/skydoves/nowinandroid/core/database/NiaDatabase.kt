@@ -16,57 +16,66 @@
 
 package com.skydoves.nowinandroid.core.database
 
-import androidx.room3.ColumnTypeConverters
-import androidx.room3.ConstructedBy
-import androidx.room3.Database
-import androidx.room3.RoomDatabase
-import androidx.room3.RoomDatabaseConstructor
+import app.cash.sqldelight.Query
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.db.SqlDriver
 import com.skydoves.nowinandroid.core.database.dao.NewsResourceDao
 import com.skydoves.nowinandroid.core.database.dao.NewsResourceFtsDao
 import com.skydoves.nowinandroid.core.database.dao.RecentSearchQueryDao
+import com.skydoves.nowinandroid.core.database.dao.SqlNewsResourceDao
+import com.skydoves.nowinandroid.core.database.dao.SqlNewsResourceFtsDao
+import com.skydoves.nowinandroid.core.database.dao.SqlRecentSearchQueryDao
+import com.skydoves.nowinandroid.core.database.dao.SqlTopicDao
+import com.skydoves.nowinandroid.core.database.dao.SqlTopicFtsDao
 import com.skydoves.nowinandroid.core.database.dao.TopicDao
 import com.skydoves.nowinandroid.core.database.dao.TopicFtsDao
-import com.skydoves.nowinandroid.core.database.model.NewsResourceEntity
-import com.skydoves.nowinandroid.core.database.model.NewsResourceFtsEntity
-import com.skydoves.nowinandroid.core.database.model.NewsResourceTopicCrossRef
-import com.skydoves.nowinandroid.core.database.model.RecentSearchQueryEntity
-import com.skydoves.nowinandroid.core.database.model.TopicEntity
-import com.skydoves.nowinandroid.core.database.model.TopicFtsEntity
-import com.skydoves.nowinandroid.core.database.util.InstantConverter
-
-/**
- * The schema starts again at version 1: the Android original's thirteen auto-migrations exist to
- * upgrade installs of the Android app, and no such install can be upgraded into this one.
- */
-@Database(
-    entities = [
-        NewsResourceEntity::class,
-        NewsResourceTopicCrossRef::class,
-        NewsResourceFtsEntity::class,
-        TopicEntity::class,
-        TopicFtsEntity::class,
-        RecentSearchQueryEntity::class,
-    ],
-    version = 1,
-    exportSchema = true,
-)
-@ColumnTypeConverters(value = [InstantConverter::class])
-@ConstructedBy(NiaDatabaseConstructor::class)
-abstract class NiaDatabase : RoomDatabase() {
-    abstract fun topicDao(): TopicDao
-    abstract fun newsResourceDao(): NewsResourceDao
-    abstract fun topicFtsDao(): TopicFtsDao
-    abstract fun newsResourceFtsDao(): NewsResourceFtsDao
-    abstract fun recentSearchQueryDao(): RecentSearchQueryDao
-}
-
-/**
- * Room generates the `actual` for every target it processes, so the expect declaration only has to
- * name the contract.
- */
-@Suppress("KotlinNoActualForExpect", "EXPECT_ACTUAL_IR_INCOMPATIBILITY")
-expect object NiaDatabaseConstructor : RoomDatabaseConstructor<NiaDatabase> {
-    override fun initialize(): NiaDatabase
-}
+import com.skydoves.nowinandroid.core.database.sql.CatalogDatabase
+import com.skydoves.nowinandroid.core.database.sql.CatalogQueries
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 const val NIA_DATABASE_NAME: String = "nia-database.db"
+
+class NiaDatabase(
+    private val driver: SqlDriver,
+    private val io: CoroutineDispatcher,
+    private var createSchema: Boolean = false,
+) {
+    private val catalog = CatalogDatabase(driver)
+    internal val queries = catalog.catalogQueries
+    private val mutex = Mutex()
+
+    fun topicDao(): TopicDao = SqlTopicDao(this)
+    fun newsResourceDao(): NewsResourceDao = SqlNewsResourceDao(this)
+    fun topicFtsDao(): TopicFtsDao = SqlTopicFtsDao(this)
+    fun newsResourceFtsDao(): NewsResourceFtsDao = SqlNewsResourceFtsDao(this)
+    fun recentSearchQueryDao(): RecentSearchQueryDao = SqlRecentSearchQueryDao(this)
+    fun close() = driver.close()
+
+    // The browser shares one asynchronous connection. Keep other coroutines out of a
+    // transaction while the worker is processing a statement, including schema setup.
+    private suspend fun <T> access(block: suspend () -> T): T = withContext(io) {
+        mutex.withLock {
+            if (createSchema) {
+                CatalogDatabase.Schema.create(driver).await()
+                createSchema = false
+            }
+            block()
+        }
+    }
+
+    internal suspend fun <T> write(block: suspend CatalogQueries.() -> T): T =
+        access { catalog.transactionWithResult { queries.block() } }
+
+    internal suspend fun <T : Any> read(query: Query<T>): List<T> = access { query.awaitAsList() }
+
+    internal fun <T : Any> observe(query: Query<T>): Flow<List<T>> = query.asFlow()
+        .map { read(it) }
+        .flowOn(io)
+}
