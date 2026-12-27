@@ -36,6 +36,10 @@ kotlin {
         getByName("wasmJsMain").dependencies {
             implementation(libs.kotlinx.browser)
         }
+        findByName("androidNativeMain")?.apply {
+            dependsOn(getByName("nonAndroidMain"))
+            dependencies { implementation("org.jetbrains.compose.ui:ui-util:0.0.0-android-native") }
+        }
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.work.runtime)
