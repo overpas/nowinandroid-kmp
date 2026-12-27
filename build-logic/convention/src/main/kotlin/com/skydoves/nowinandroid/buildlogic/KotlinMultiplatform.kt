@@ -56,6 +56,7 @@ internal fun Project.configureKotlinMultiplatform(extension: KotlinMultiplatform
 
         wasmJs { browser() }
 
+        this@configureKotlinMultiplatform.configureAndroidNative(this)
         applyDefaultHierarchyTemplate()
 
         compilerOptions {

@@ -56,6 +56,10 @@ gradlePlugin {
             id = "nowinandroid.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("androidNative") {
+            id = "nowinandroid.android.native"
+            implementationClass = "AndroidNativeConventionPlugin"
+        }
         register("spotless") {
             id = "nowinandroid.spotless"
             implementationClass = "SpotlessConventionPlugin"
