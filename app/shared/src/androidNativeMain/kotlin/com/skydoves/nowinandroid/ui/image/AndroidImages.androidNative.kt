@@ -21,12 +21,16 @@ package com.skydoves.nowinandroid.ui.image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.internal.AndroidJni
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Rect
-import org.jetbrains.skia.Surface
 import org.jetbrains.skia.impl.use
 import org.jetbrains.skia.svg.SVGDOM
 import org.jetbrains.skia.svg.SVGLength
@@ -49,9 +53,8 @@ internal actual fun decodeImage(bytes: ByteArray, svg: Boolean): ImageBitmap? {
         val scale = minOf(1f, 1280f / maxOf(image.width, image.height))
         val width = (image.width * scale).toInt().coerceAtLeast(1)
         val height = (image.height * scale).toInt().coerceAtLeast(1)
-        Surface.makeRasterN32Premul(width, height).use { target ->
-            target.canvas.drawImageRect(image, Rect.makeWH(width.toFloat(), height.toFloat()))
-            target.makeImageSnapshot().use { it.toComposeImageBitmap() }
+        renderBitmap(width, height) { canvas ->
+            canvas.drawImageRect(image, Rect.makeWH(width.toFloat(), height.toFloat()))
         }
     }
 }
@@ -75,10 +78,20 @@ private fun decodeSvg(bytes: ByteArray): ImageBitmap? = Data.makeFromBytes(bytes
             width to height
         } ?: return null
         document.setContainerSize(width.toFloat(), height.toFloat())
-        Surface.makeRasterN32Premul(width, height).use { target ->
-            target.canvas.clear(0)
-            document.render(target.canvas)
-            target.makeImageSnapshot().use { it.toComposeImageBitmap() }
+        renderBitmap(width, height) { canvas ->
+            document.render(canvas)
         }
     }
+}
+
+// Avoid the default BGRA upload path on Android GLES. Draw into the bitmap
+// Compose will retain, without an intermediate surface snapshot and pixel copy.
+private inline fun renderBitmap(width: Int, height: Int, draw: (Canvas) -> Unit): ImageBitmap {
+    val target = Bitmap()
+    check(target.allocPixels(ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL)))
+    Canvas(target).use { canvas ->
+        canvas.clear(0)
+        draw(canvas)
+    }
+    return target.setImmutable().asComposeImageBitmap()
 }
