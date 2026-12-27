@@ -21,8 +21,6 @@ import com.skydoves.nowinandroid.core.network.demo.DemoNiaNetworkDataSource
 import com.skydoves.nowinandroid.core.network.model.NetworkChangeList
 import com.skydoves.nowinandroid.core.network.model.NetworkNewsResource
 import com.skydoves.nowinandroid.core.network.model.NetworkTopic
-import com.skydoves.sandwich.ApiResponse
-import com.skydoves.sandwich.getOrThrow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.serialization.json.Json
@@ -65,17 +63,17 @@ class TestNiaNetworkDataSource : NiaNetworkDataSource {
         )
     }
 
-    override suspend fun getTopics(ids: List<String>?): ApiResponse<List<NetworkTopic>> =
-        ApiResponse.Success(allTopics.matchIds(ids, NetworkTopic::id))
+    override suspend fun getTopics(ids: List<String>?): Result<List<NetworkTopic>> =
+        Result.success(allTopics.matchIds(ids, NetworkTopic::id))
 
-    override suspend fun getNewsResources(ids: List<String>?): ApiResponse<List<NetworkNewsResource>> =
-        ApiResponse.Success(allNewsResources.matchIds(ids, NetworkNewsResource::id))
+    override suspend fun getNewsResources(ids: List<String>?): Result<List<NetworkNewsResource>> =
+        Result.success(allNewsResources.matchIds(ids, NetworkNewsResource::id))
 
-    override suspend fun getTopicChangeList(after: Int?): ApiResponse<List<NetworkChangeList>> =
-        ApiResponse.Success(changeLists.getValue(CollectionType.Topics).after(after))
+    override suspend fun getTopicChangeList(after: Int?): Result<List<NetworkChangeList>> =
+        Result.success(changeLists.getValue(CollectionType.Topics).after(after))
 
-    override suspend fun getNewsResourceChangeList(after: Int?): ApiResponse<List<NetworkChangeList>> =
-        ApiResponse.Success(changeLists.getValue(CollectionType.NewsResources).after(after))
+    override suspend fun getNewsResourceChangeList(after: Int?): Result<List<NetworkChangeList>> =
+        Result.success(changeLists.getValue(CollectionType.NewsResources).after(after))
 
     fun latestChangeListVersion(collectionType: CollectionType) =
         changeLists.getValue(collectionType).last().changeListVersion

@@ -19,10 +19,6 @@ package com.skydoves.nowinandroid.core.data
 import com.skydoves.nowinandroid.core.common.log.NiaLogger
 import com.skydoves.nowinandroid.core.datastore.ChangeListVersions
 import com.skydoves.nowinandroid.core.network.model.NetworkChangeList
-import com.skydoves.sandwich.ApiResponse
-import com.skydoves.sandwich.getOrThrow
-import com.skydoves.sandwich.message
-import com.skydoves.sandwich.suspendOnFailure
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val TAG = "SyncUtilities"
@@ -84,7 +80,7 @@ private suspend fun <T> suspendRunCatching(block: suspend () -> T): Result<T> = 
  */
 suspend fun Synchronizer.changeListSync(
     versionReader: (ChangeListVersions) -> Int,
-    changeListFetcher: suspend (Int) -> ApiResponse<List<NetworkChangeList>>,
+    changeListFetcher: suspend (Int) -> Result<List<NetworkChangeList>>,
     versionUpdater: ChangeListVersions.(Int) -> ChangeListVersions,
     modelDeleter: suspend (List<String>) -> Unit,
     modelUpdater: suspend (List<String>) -> Unit,
@@ -92,7 +88,7 @@ suspend fun Synchronizer.changeListSync(
     // Fetch the change list since last sync (akin to a git fetch)
     val currentVersion = versionReader(getChangeListVersions())
     val changeList = changeListFetcher(currentVersion)
-        .suspendOnFailure { NiaLogger.error(TAG, "Change list request failed: ${message()}") }
+        .onFailure { NiaLogger.error(TAG, "Change list request failed", it) }
         .getOrThrow()
     if (changeList.isEmpty()) return@suspendRunCatching true
 

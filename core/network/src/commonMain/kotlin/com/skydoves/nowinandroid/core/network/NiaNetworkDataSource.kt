@@ -19,20 +19,27 @@ package com.skydoves.nowinandroid.core.network
 import com.skydoves.nowinandroid.core.network.model.NetworkChangeList
 import com.skydoves.nowinandroid.core.network.model.NetworkNewsResource
 import com.skydoves.nowinandroid.core.network.model.NetworkTopic
-import com.skydoves.sandwich.ApiResponse
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Interface representing network calls to the NIA backend.
  *
- * Every call is modelled as a Sandwich [ApiResponse], so an HTTP error and a transport failure are
- * two distinct, inspectable results rather than a thrown exception the caller has to guess at.
+ * HTTP failures retain their Ktor response and transport failures retain their cause.
  */
 interface NiaNetworkDataSource {
-    suspend fun getTopics(ids: List<String>? = null): ApiResponse<List<NetworkTopic>>
+    suspend fun getTopics(ids: List<String>? = null): Result<List<NetworkTopic>>
 
-    suspend fun getNewsResources(ids: List<String>? = null): ApiResponse<List<NetworkNewsResource>>
+    suspend fun getNewsResources(ids: List<String>? = null): Result<List<NetworkNewsResource>>
 
-    suspend fun getTopicChangeList(after: Int? = null): ApiResponse<List<NetworkChangeList>>
+    suspend fun getTopicChangeList(after: Int? = null): Result<List<NetworkChangeList>>
 
-    suspend fun getNewsResourceChangeList(after: Int? = null): ApiResponse<List<NetworkChangeList>>
+    suspend fun getNewsResourceChangeList(after: Int? = null): Result<List<NetworkChangeList>>
+}
+
+internal inline fun <T> networkResult(block: () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (failure: Exception) {
+    Result.failure(failure)
 }

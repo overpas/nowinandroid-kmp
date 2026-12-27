@@ -20,13 +20,15 @@ import com.skydoves.nowinandroid.core.network.NiaNetworkDataSource
 import com.skydoves.nowinandroid.core.network.model.NetworkChangeList
 import com.skydoves.nowinandroid.core.network.model.NetworkNewsResource
 import com.skydoves.nowinandroid.core.network.model.NetworkTopic
-import com.skydoves.sandwich.ApiResponse
-import com.skydoves.sandwich.ktor.getApiResponse
-import com.skydoves.sandwich.mapSuccess
+import com.skydoves.nowinandroid.core.network.networkResult
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.expectSuccess
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import kotlinx.serialization.Serializable
 
@@ -44,23 +46,33 @@ internal data class NetworkResponse<T>(val data: T)
 @SingleIn(AppScope::class)
 class KtorNiaNetwork(private val httpClient: HttpClient) : NiaNetworkDataSource {
 
-    override suspend fun getTopics(ids: List<String>?): ApiResponse<List<NetworkTopic>> =
-        httpClient.getApiResponse<NetworkResponse<List<NetworkTopic>>>("topics") {
+    override suspend fun getTopics(ids: List<String>?): Result<List<NetworkTopic>> =
+        request<NetworkResponse<List<NetworkTopic>>>("topics") {
             ids?.forEach { parameter("id", it) }
-        }.mapSuccess { data }
+        }.map { it.data }
 
-    override suspend fun getNewsResources(ids: List<String>?): ApiResponse<List<NetworkNewsResource>> =
-        httpClient.getApiResponse<NetworkResponse<List<NetworkNewsResource>>>("newsresources") {
+    override suspend fun getNewsResources(ids: List<String>?): Result<List<NetworkNewsResource>> =
+        request<NetworkResponse<List<NetworkNewsResource>>>("newsresources") {
             ids?.forEach { parameter("id", it) }
-        }.mapSuccess { data }
+        }.map { it.data }
 
-    override suspend fun getTopicChangeList(after: Int?): ApiResponse<List<NetworkChangeList>> =
-        httpClient.getApiResponse("changelists/topics") {
+    override suspend fun getTopicChangeList(after: Int?): Result<List<NetworkChangeList>> =
+        request("changelists/topics") {
             after?.let { parameter("after", it) }
         }
 
-    override suspend fun getNewsResourceChangeList(after: Int?): ApiResponse<List<NetworkChangeList>> =
-        httpClient.getApiResponse("changelists/newsresources") {
+    override suspend fun getNewsResourceChangeList(after: Int?): Result<List<NetworkChangeList>> =
+        request("changelists/newsresources") {
             after?.let { parameter("after", it) }
         }
+
+    private suspend inline fun <reified T> request(
+        path: String,
+        crossinline configure: HttpRequestBuilder.() -> Unit,
+    ): Result<T> = networkResult {
+        httpClient.get(path) {
+            expectSuccess = true
+            configure()
+        }.body<T>()
+    }
 }

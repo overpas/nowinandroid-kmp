@@ -27,8 +27,6 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.model)
             api(projects.core.common)
-            api(libs.sandwich)
-            api(libs.sandwich.ktor)
             api(libs.ktor.client.core)
             implementation(libs.compose.runtime)
             implementation(libs.compose.components.resources)

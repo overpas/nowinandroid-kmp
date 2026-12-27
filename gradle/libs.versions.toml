@@ -32,7 +32,6 @@ androidxSqlite = "2.7.0"
 
 metro = "1.4.2"
 ktor = "3.5.2"
-sandwich = "2.4.0"
 kotlinxBrowser = "0.5.0"
 
 coroutines = "1.11.0"
@@ -110,8 +109,6 @@ ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
-sandwich = { module = "com.github.skydoves:sandwich", version.ref = "sandwich" }
-sandwich-ktor = { module = "com.github.skydoves:sandwich-ktor", version.ref = "sandwich" }
 
 # Kotlin ecosystem
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
