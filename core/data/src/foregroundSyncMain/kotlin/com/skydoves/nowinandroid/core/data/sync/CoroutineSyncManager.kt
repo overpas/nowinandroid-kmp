@@ -30,7 +30,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Desktop and iOS have no WorkManager. Sync is instead a coroutine on the application scope,
+ * Targets without WorkManager run sync as a coroutine on the application scope,
  * serialised by a mutex so two syncs can never overlap, the invariant [NiaSynchronizer] relies on.
  */
 @Inject

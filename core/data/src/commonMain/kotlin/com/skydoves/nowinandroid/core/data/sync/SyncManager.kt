@@ -25,3 +25,6 @@ interface SyncManager {
     val isSyncing: Flow<Boolean>
     fun requestSync()
 }
+
+/** Ask the scheduler selected by the platform graph for the initial sync. */
+fun SyncManager.initializeSync() = requestSync()

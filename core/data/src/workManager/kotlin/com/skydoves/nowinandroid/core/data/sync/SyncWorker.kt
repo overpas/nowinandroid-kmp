@@ -72,11 +72,6 @@ object SyncWorkerEntryPoint {
 
 internal const val SYNC_WORK_NAME = "SyncWorkName"
 
-/**
- * Enqueues the one-off start-up sync, deduplicated by [SYNC_WORK_NAME].
- */
-fun SyncManager.initializeSync() = requestSync()
-
 internal fun Context.enqueueStartUpSync() {
     WorkManager.getInstance(this).enqueueUniqueWork(
         SYNC_WORK_NAME,
