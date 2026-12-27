@@ -16,9 +16,8 @@
 
 package com.skydoves.nowinandroid.core.datastore.di
 
-import androidx.datastore.core.DataStore
-import com.skydoves.nowinandroid.core.common.network.ApplicationScope
 import com.skydoves.nowinandroid.core.common.network.IoDispatcher
+import com.skydoves.nowinandroid.core.datastore.PreferenceStore
 import com.skydoves.nowinandroid.core.datastore.UserPreferences
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -27,8 +26,6 @@ import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import okio.FileSystem
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
@@ -59,11 +56,6 @@ object IosDataStoreBindings {
     @SingleIn(AppScope::class)
     fun providesUserPreferencesDataStore(
         pathProducer: DataStorePathProducer,
-        @ApplicationScope scope: CoroutineScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ): DataStore<UserPreferences> = okioUserPreferencesDataStore(
-        fileSystem = FileSystem.SYSTEM,
-        pathProducer = pathProducer,
-        scope = CoroutineScope(scope.coroutineContext + ioDispatcher),
-    )
+    ): PreferenceStore<UserPreferences> = fileUserPreferencesStore(pathProducer, ioDispatcher)
 }

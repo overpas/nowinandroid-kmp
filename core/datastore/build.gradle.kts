@@ -25,8 +25,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.model)
             api(projects.core.common)
-            api(libs.androidx.datastore.core.okio)
-            implementation(libs.okio)
+            implementation(libs.kotlinx.io)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.metro.runtime)
@@ -37,7 +36,6 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.okio.fakefilesystem)
         }
     }
 }

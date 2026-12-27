@@ -16,33 +16,18 @@
 
 package com.skydoves.nowinandroid.core.datastore
 
-import androidx.datastore.core.CorruptionException
-import androidx.datastore.core.okio.OkioSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import okio.BufferedSink
-import okio.BufferedSource
 
-/**
- * An [OkioSerializer] for [UserPreferences], backed by kotlinx.serialization rather than protobuf
- * so the same code runs on Android, iOS and the desktop JVM.
- */
-internal object UserPreferencesSerializer : OkioSerializer<UserPreferences> {
-
+/** Preserve the JSON produced by earlier versions on disk and in browser localStorage. */
+internal object UserPreferencesSerializer {
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
 
-    override val defaultValue: UserPreferences = UserPreferences()
+    val defaultValue = UserPreferences()
 
-    override suspend fun readFrom(source: BufferedSource): UserPreferences = try {
-        json.decodeFromString(UserPreferences.serializer(), source.readUtf8())
-    } catch (exception: SerializationException) {
-        throw CorruptionException("Cannot read user preferences.", exception)
-    }
+    fun decode(text: String): UserPreferences = json.decodeFromString(UserPreferences.serializer(), text)
 
-    override suspend fun writeTo(t: UserPreferences, sink: BufferedSink) {
-        sink.writeUtf8(json.encodeToString(UserPreferences.serializer(), t))
-    }
+    fun encode(value: UserPreferences): String = json.encodeToString(UserPreferences.serializer(), value)
 }

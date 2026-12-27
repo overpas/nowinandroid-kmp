@@ -16,15 +16,10 @@
 
 package com.skydoves.nowinandroid.core.datastore
 
-import androidx.datastore.core.DataStoreFactory
-import androidx.datastore.core.okio.OkioStorage
 import com.skydoves.nowinandroid.core.model.data.DarkThemeConfig
 import com.skydoves.nowinandroid.core.model.data.ThemeBrand
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,19 +31,7 @@ import kotlin.test.assertTrue
  */
 class NiaPreferencesDataSourceTest {
 
-    private fun TestScope.subject(): NiaPreferencesDataSource {
-        val fileSystem = FakeFileSystem()
-        return NiaPreferencesDataSource(
-            DataStoreFactory.create(
-                storage = OkioStorage(
-                    fileSystem = fileSystem,
-                    serializer = UserPreferencesSerializer,
-                    producePath = { "/user_preferences.json".toPath() },
-                ),
-                scope = backgroundScope,
-            ),
-        )
-    }
+    private fun subject() = NiaPreferencesDataSource(UserPreferenceStore(read = { null }, write = {}))
 
     @Test
     fun defaultUserData() = runTest {
