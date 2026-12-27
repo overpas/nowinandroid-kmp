@@ -37,6 +37,10 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.metro.runtime)
         }
+        findByName("androidNativeMain")?.dependencies {
+            implementation("org.jetbrains.compose.ui:ui-util:0.0.0-android-native")
+            implementation(libs.kotlinx.io)
+        }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
         }
