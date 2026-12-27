@@ -19,6 +19,7 @@ adb shell am start -n com.skydoves.nowinandroid.nativeapp/android.app.NativeActi
 
 The APK requires Android 7.0 or newer. It uses the project's debug signing key for local tests.
 Each build targets a single ABI. The build logic also accepts `armeabi-v7a`, `x86_64` and `x86`.
+Each invocation writes the same APK path. Copy the APK before building another ABI.
 The comparison uses ARM64. For the JVM build and performance tests see [benchmarks](../benchmarks/README.md).
 
 The [preparation script](../scripts/prepare-android-native.py) downloads the
@@ -28,6 +29,11 @@ SQLite and pinned source archives. It checks the SHA-256 digests and stores them
 artifacts and Android service callbacks. Run the script again after changing icon imports
 or clearing that directory. No sibling checkout, local Maven installation or GitHub token
 is required. Normal builds without `-PandroidNative` skip these projects and repositories.
+
+The Compose Gradle plugin checks for `1.12.0` and warns about the UI and Foundation
+versions during native builds. The pinned prerelease publishes those libraries as
+`0.0.0-android-native`. The [native dependency rules](../build-logic/convention/src/main/kotlin/com/skydoves/nowinandroid/buildlogic/AndroidNative.kt)
+select that version for Android Native. Other runtime classpaths keep their published versions.
 
 ## How the build fits together
 
