@@ -31,6 +31,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.metro.runtime)
         }
+        findByName("androidNativeMain")?.dependencies {
+            implementation(project(":androidNative:sqlite"))
+        }
         androidMain.dependencies {
             implementation(libs.sqldelight.android.driver)
         }
