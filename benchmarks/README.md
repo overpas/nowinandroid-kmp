@@ -103,6 +103,15 @@ in `device.json`. Keep the larger traces in the ignored `benchmarks/runs/` direc
 The summary rejects missing or duplicated trials and reports medians across runs,
 including the median of each run's nearest-rank P95 frame gap.
 
+To verify a saved report against the original traces without a device, pass the directory
+of CSV files and the directory of local traces. They can be the same directory. The check
+stops at the first missing trace, unexpected column or differing measurement.
+
+```sh
+benchmarks/.venv/bin/python benchmarks/summarize.py benchmarks/results/arm64-api36 \
+    --verify-traces benchmarks/runs/arm64-api36
+```
+
 ## Native code size
 
 Use the unstripped link output from the same ARM64 build. The script checks the APK's

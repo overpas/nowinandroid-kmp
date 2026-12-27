@@ -25,7 +25,27 @@ SCROLL = (
 )
 
 
-def read(directory, meta):
+def verify_trace(directory, row):
+    # Keep the plain CSV summary usable without Perfetto installed.
+    import scroll
+
+    case, index, app = row["scenario"], int(row["round"]), row["app"]
+    if case not in ("feed", "interests"):
+        raise ValueError(f"Unknown scrolling scenario {case}")
+    trace = directory / f"{case}-{index}-{app}.pftrace"
+    if not trace.is_file():
+        raise FileNotFoundError(trace)
+    actual = scroll.analyze(trace, app, 4)
+    columns = set(row) - {"scenario", "app", "round", "position"}
+    if columns != actual.keys():
+        raise ValueError(f"{trace.name} has different metrics: {columns ^ actual.keys()}")
+    for name, value in actual.items():
+        expected = "" if value is None else str(value)
+        if row[name] != expected:
+            raise ValueError(f"{trace.name} {name}: CSV has {row[name]}, trace gives {expected}")
+
+
+def read(directory, meta, traces=None):
     rounds = range(1, meta["rounds"] + 1)
     apps = meta["packages"].keys()
     expected = set(itertools.product(meta["scenarios"], rounds, apps))
@@ -51,6 +71,8 @@ def read(directory, meta):
                 if name == "scroll":
                     if renderers.setdefault(app, row["renderer"]) != row["renderer"]:
                         raise ValueError(f"Inconsistent renderer for {app}")
+                    if traces is not None:
+                        verify_trace(traces, row)
                     row["slow_percent"] = 100 * int(row["gaps_over_25_ms"]) / int(row["gaps"])
                 values[case, app].append(row)
     if expected:
@@ -58,10 +80,10 @@ def read(directory, meta):
     return values
 
 
-def render(directory):
+def render(directory, traces=None):
     meta = json.loads((directory / "device.json").read_text())
     apps = list(meta["packages"])
-    values = read(directory, meta)
+    values = read(directory, meta, traces)
     lines = [
         f'Runs per app and scenario — {meta["rounds"]}. Each cell shows the median.',
         "",
@@ -87,4 +109,7 @@ def render(directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    print(render(parser.parse_args().directory))
+    parser.add_argument("--verify-traces", type=Path, metavar="DIR",
+                        help="Reanalyze every local scroll trace and compare all metrics with the CSV")
+    args = parser.parse_args()
+    print(render(args.directory, args.verify_traces))

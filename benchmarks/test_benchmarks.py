@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -73,6 +74,22 @@ class Benchmarks(unittest.TestCase):
         self.assertEqual(metrics["cpu_ms_per_s"], 75)
         with self.assertRaises(RuntimeError):
             scroll.metrics(events, frames[:4], {})
+
+    def test_trace_replay_requires_exact_csv_match(self):
+        row = dict(scenario="feed", round="1", app="jvm", position="2", frames="190", period="")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            trace = root / "feed-1-jvm.pftrace"
+            with self.assertRaises(FileNotFoundError):
+                summarize.verify_trace(root, row)
+            trace.touch()
+            with patch.object(scroll, "analyze", return_value=dict(frames=190, period=None)) as analyze:
+                summarize.verify_trace(root, row)
+                analyze.assert_called_once_with(trace, "jvm", 4)
+                with self.assertRaisesRegex(ValueError, "frames"):
+                    summarize.verify_trace(root, dict(row, frames="191"))
+                with self.assertRaisesRegex(ValueError, "different metrics"):
+                    summarize.verify_trace(root, dict(row, extra="1"))
 
     def test_incomplete_or_repeated_trials(self):
         with tempfile.TemporaryDirectory() as directory:
