@@ -62,14 +62,24 @@ kotlin {
             api(libs.metro.viewmodel.compose)
             api(libs.compose.nav.graph.annotations)
             implementation(libs.kotlinx.coroutines.core)
+        }
+        getByName("nonAndroidMain").dependencies {
             implementation(libs.landscapist.image)
+            implementation(libs.landscapist.placeholder)
             implementation(libs.landscapist.svg)
         }
+        val androidSharedMain by creating {
+            dependsOn(commonMain.get())
+            dependencies { implementation(libs.kotlinx.io) }
+        }
+        androidMain.get().dependsOn(androidSharedMain)
+        findByName("androidNativeMain")?.dependsOn(androidSharedMain)
         getByName("wasmJsMain").dependencies {
             implementation(libs.kotlinx.browser)
         }
         androidMain.dependencies {
             implementation(libs.kotlinx.coroutines.android)
+            implementation("com.caverock:androidsvg-aar:1.4")
         }
         getByName("desktopMain").dependencies {
             implementation(libs.kotlinx.coroutines.swing)

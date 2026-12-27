@@ -21,12 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.skydoves.landscapist.image.LocalLandscapist
 import com.skydoves.nowinandroid.core.analytics.LocalAnalyticsHelper
+import com.skydoves.nowinandroid.core.designsystem.component.LocalNiaImages
 import com.skydoves.nowinandroid.core.designsystem.theme.NiaTheme
 import com.skydoves.nowinandroid.core.ui.LocalTimeZone
 import com.skydoves.nowinandroid.di.AppGraph
-import com.skydoves.nowinandroid.ui.image.rememberNiaLandscapist
+import com.skydoves.nowinandroid.ui.image.rememberNiaImages
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
@@ -39,7 +39,7 @@ fun NiaAppRoot(appGraph: AppGraph) {
     CompositionLocalProvider(
         LocalMetroViewModelFactory provides appGraph.metroViewModelFactory,
         LocalAnalyticsHelper provides appGraph.analyticsHelper,
-        LocalLandscapist provides rememberNiaLandscapist(appGraph.httpClient),
+        LocalNiaImages provides rememberNiaImages(appGraph.httpClient),
     ) {
         val viewModel: NiaAppViewModel = metroViewModel()
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()

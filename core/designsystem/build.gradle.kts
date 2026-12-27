@@ -35,9 +35,6 @@ kotlin {
             api(libs.compose.adaptive.layout)
             api(libs.compose.adaptive.navigation)
             api(libs.compose.material3.adaptive.navigation.suite)
-            api(libs.landscapist.image)
-            api(libs.landscapist.placeholder)
-            api(libs.landscapist.animation)
         }
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling)

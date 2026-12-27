@@ -16,23 +16,63 @@
 
 package com.skydoves.nowinandroid.ui.image
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import com.skydoves.landscapist.ImageOptions
+import com.skydoves.landscapist.components.rememberImageComponent
 import com.skydoves.landscapist.core.Landscapist
+import com.skydoves.landscapist.core.NetworkConfig
+import com.skydoves.landscapist.core.network.KtorImageFetcher
+import com.skydoves.landscapist.image.LandscapistImage
+import com.skydoves.landscapist.image.LocalLandscapist
+import com.skydoves.landscapist.placeholder.shimmer.Shimmer
+import com.skydoves.landscapist.placeholder.shimmer.ShimmerPlugin
+import com.skydoves.landscapist.svg.SvgImageDecoder
+import com.skydoves.nowinandroid.core.designsystem.component.NiaImages
 import io.ktor.client.HttpClient
 
 @Composable
-internal actual fun rememberLandscapist(httpClient: HttpClient): Landscapist =
-    // iOS resolves NSCachesDirectory and desktop the user cache directory on their own, so passing
-    // no disk cache here lets Landscapist install its platform default rather than override it.
-    remember(httpClient) {
-        buildNiaLandscapist(httpClient = imageHttpClient(httpClient), diskCache = null)
-    }
+internal actual fun rememberNiaImages(httpClient: HttpClient): NiaImages = remember(httpClient) {
+    val loader = Landscapist.builder()
+        .fetcher(KtorImageFetcher(imageHttpClient(httpClient), NetworkConfig()))
+        .decoder(SvgImageDecoder())
+        .build()
+    LandscapistImages(loader)
+}
 
-/**
- * The client image requests go out on.
- *
- * Only the browser needs this to differ: it is the one target with a same-origin policy, so it is
- * the one target that cannot read an image host which sends no `Access-Control-Allow-Origin`.
- */
+private class LandscapistImages(private val loader: Landscapist) : NiaImages {
+    @Composable
+    override fun Render(
+        url: String,
+        modifier: Modifier,
+        contentDescription: String?,
+        colorFilter: ColorFilter?,
+        failure: @Composable () -> Unit,
+    ) {
+        val colors = MaterialTheme.colorScheme
+        val shimmer = remember(colors) {
+            Shimmer.Resonate(baseColor = colors.surfaceVariant, highlightColor = colors.surface)
+        }
+        CompositionLocalProvider(LocalLandscapist provides loader) {
+            LandscapistImage(
+                imageModel = { url },
+                modifier = modifier,
+                imageOptions = ImageOptions(
+                    contentScale = ContentScale.Crop,
+                    contentDescription = contentDescription,
+                    colorFilter = colorFilter,
+                ),
+                component = rememberImageComponent { +ShimmerPlugin(shimmer = shimmer) },
+                failure = { failure() },
+            )
+        }
+    }
+}
+
+/** The browser routes Firebase topic icons through the app's own origin. */
 internal expect fun imageHttpClient(httpClient: HttpClient): HttpClient
