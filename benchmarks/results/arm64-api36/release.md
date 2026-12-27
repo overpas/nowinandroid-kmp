@@ -1,7 +1,8 @@
 # ARM64 release checks
 
-These screenshots were taken before timing on the Android 16 ARM64 emulator with
-Headlines, UI and Compose followed. Both builds use the same For You source and
+These screenshots were taken before timing on the Android 16 ARM64 emulator.
+For the feed and Interests, both builds follow Headlines, UI and Compose.
+Both builds use the same For You source and
 the same Pixel Watch article. Text rasterization, toolbar spacing and image scaling
 can differ between platforms.
 
@@ -9,7 +10,16 @@ can differ between platforms.
 |---|---|
 | <img src="jvm-feed.png" alt="JVM feed with Pixel Watch article and topic chips" width="320"> | <img src="native-feed.png" alt="Native feed with the same article and topic chips" width="320"> |
 
-The two builds also loaded the SVG topic icons during onboarding and in Interests.
+<details>
+<summary>Compare onboarding and Interests, including the SVG topic icons</summary>
+
+| JVM | Kotlin/Native |
+|---|---|
+| <img src="jvm-fresh.png" alt="JVM onboarding with no topics selected" width="320"> | <img src="native-fresh.png" alt="Native onboarding with no topics selected" width="320"> |
+| <img src="jvm-interests.png" alt="JVM topic list with Compose and Headlines checked" width="320"> | <img src="native-interests.png" alt="Native topic list with Compose and Headlines checked" width="320"> |
+
+</details>
+
 The device smoke test covered Saved, topic details, back navigation, dark theme selection,
 search for Compose and state after process death. All three APKs, including the upstream
 reference, contain identical `topics.json` and `news.json` files.
