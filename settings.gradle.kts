@@ -128,5 +128,5 @@ check(JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_17)) {
 }
 
 if (providers.gradleProperty("androidNative").isPresent) {
-    include(":androidNative:sqlite", ":androidNative:ui")
+    include(":androidNative:launcher", ":androidNative:sqlite", ":androidNative:ui", ":app:nativeApp")
 }

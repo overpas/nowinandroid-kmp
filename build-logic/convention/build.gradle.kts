@@ -56,6 +56,10 @@ gradlePlugin {
             id = "nowinandroid.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("androidNativeLibrary") {
+            id = "nowinandroid.android.native.library"
+            implementationClass = "AndroidNativeLibraryPlugin"
+        }
         register("androidNative") {
             id = "nowinandroid.android.native"
             implementationClass = "AndroidNativeConventionPlugin"
