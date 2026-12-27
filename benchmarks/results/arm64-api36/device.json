@@ -1,0 +1,42 @@
+{
+  "ro.build.fingerprint": "google/sdk_gphone64_arm64/emu64a:16/BE4B.251210.005/14574095:user/release-keys",
+  "ro.product.cpu.abi": "arm64-v8a",
+  "ro.build.version.sdk": "36",
+  "debug.hwui.renderer": "skiagl",
+  "model": "sdk_gphone64_arm64",
+  "soc": "ranchu",
+  "egl": "emulation",
+  "display": "Physical size: 1080x2400\nPhysical density: 420",
+  "graphics": "GLES: Google (Apple), Android Emulator OpenGL ES Translator (Apple M5), OpenGL ES 3.0 (4.1 Metal - 90.5)",
+  "animation_scale": "0",
+  "refresh_period_ns": 16666666,
+  "page_size": 4096,
+  "cpus": "0-3",
+  "packages": {
+    "upstream": {
+      "package": "com.skydoves.nowinandroid",
+      "apk_bytes": 7529625,
+      "sha256": "aac713259f08f192af4d9340bbd708783dc3cef7300fb065d011cf7bcd1a0ac7"
+    },
+    "jvm": {
+      "package": "com.skydoves.nowinandroid.benchmark",
+      "apk_bytes": 2321386,
+      "sha256": "6f1a973ab22bcbd92fb6c16be255154ae236dcabbb019be44a4904f7becc6c9e"
+    },
+    "native": {
+      "package": "com.skydoves.nowinandroid.nativeapp",
+      "apk_bytes": 27115013,
+      "sha256": "0342fb8b378558539122a54c09f10ea2bda760e4e50354793ab9ccd39225ba5b"
+    }
+  },
+  "rounds": 6,
+  "scenarios": [
+    "fresh",
+    "returning",
+    "warm",
+    "feed",
+    "interests"
+  ],
+  "art": "speed",
+  "artwork_checked": true
+}
