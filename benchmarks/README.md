@@ -99,3 +99,16 @@ The runner saves the raw startup and scroll trials as CSV and the installation m
 in `device.json`. Keep the larger traces in the ignored `benchmarks/runs/` directory.
 The summary rejects missing or duplicated trials and reports medians across runs,
 including the median of each run's nearest-rank P95 frame gap.
+
+## Native code size
+
+Use the unstripped link output from the same ARM64 build. The script checks the APK's
+executable section byte for byte, then groups the original symbols by name. Aliases
+and folded functions count once. Only Kotlin functions with the relevant package prefix
+are counted in the Compose and app groups. Other symbols include native code and
+compiler-generated helpers. Constants, metadata and data sections are outside `.text`.
+
+```sh
+python3 benchmarks/code_size.py app/nativeApp/build/outputs/apk/release/nativeApp-release.apk \
+    androidNative/launcher/build/bin/androidNativeArm64/releaseShared/libnia.so
+```

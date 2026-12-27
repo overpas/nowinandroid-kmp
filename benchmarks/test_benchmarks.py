@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from PIL import Image
 
 import artwork
+import code_size
 import compare
 import device
 import scroll
@@ -21,6 +22,21 @@ class Benchmarks(unittest.TestCase):
         Image.new("RGB", (270, 600), "black").save(png, "PNG")
         for route in ("fresh", "feed", "interests"):
             self.assertFalse(artwork.contains_artwork(png.getvalue(), route))
+
+    def test_size_counts_folded_functions_once(self):
+        names = [
+            "0010 08 t kfun:androidx.compose.ui.Foo#one",
+            "0010 08 t kfun:androidx.compose.ui.Foo#two",
+            "0018 04 t kfun:com.skydoves.nowinandroid.Bar#one",
+            "0020 08 t kfun:kotlin.Code#one",
+            "0020 08 t other",
+        ]
+        self.assertEqual(
+            code_size.count_symbols(names, 16, 24),
+            dict(compose_kfun=8, nia_kfun=4, shared_symbols=8, unattributed=4),
+        )
+        with self.assertRaisesRegex(ValueError, "Overlapping"):
+            code_size.count_symbols(names + ["001a 04 t another"], 16, 24)
 
     def test_order_blocks(self):
         for apps in (("native", "jvm"), ("native", "jvm", "upstream")):
